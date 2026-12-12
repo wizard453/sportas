@@ -17,12 +17,13 @@ Telefono programėlė sporto dienoms žymėti. Veikia per GitHub Pages, be serve
 ## Naudojimas
 
 - Paspausk dieną ir pažymėk, ką sportavai (galima kelias spalvas vienai dienai, ir pastabą).
-- ⚙︎ mygtukas: keisk spalvas, jų pavadinimus, pridėk ar ištrink.
+- Sporto pavadinimą įrašyk tiesiai sąraše „Sportai“.
+- Mygtukas „Spalvos“: keisk spalvas, pridėk ar ištrink sportus.
 - Braukimas per kalendorių keičia mėnesį, paspaudus mėnesio pavadinimą grįžtama į šiandieną.
 
 ## Duomenys
 
-Duomenys saugomi tik telefone (naršyklės atmintyje). ⚙︎ → *Eksportuoti* sukuria atsarginę kopiją (.json), *Importuoti* ją atkuria.
+Duomenys saugomi tik telefone (naršyklės atmintyje). „Spalvos“ → *Eksportuoti* sukuria atsarginę kopiją (.json), *Importuoti* ją atkuria.
 
 ## Atnaujinimas
 

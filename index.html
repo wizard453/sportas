@@ -65,7 +65,10 @@
   .legend { display: flex; flex-direction: column; gap: 8px; }
   .legrow { display: flex; align-items: center; gap: 10px; }
   .dot { width: 18px; height: 18px; border-radius: 6px; flex: none; }
-  .legrow .name { flex: 1; }
+  .legrow .name { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 9px 10px; font-size: 16px; font-family: inherit; }
+  .legrow .name::placeholder { color: var(--muted); }
+  .legrow .name:focus { outline: none; border-color: var(--accent); }
   .legrow .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
   .muted { color: var(--muted); font-size: 14px; }
 
@@ -116,7 +119,7 @@
 <div class="wrap">
   <header>
     <h1>Sportas</h1>
-    <button class="iconbtn" id="openSettings" aria-label="Nustatymai">⚙︎</button>
+    <button class="btn" id="openSettings" style="flex:none;padding:10px 14px;font-size:15px">Spalvos</button>
   </header>
 
   <div class="panel hidden" id="setPanel">
@@ -171,8 +174,11 @@
   </div>
 
   <div class="section">
-    <h2>Spalvos</h2>
-    <div class="card"><div class="legend" id="legend"></div></div>
+    <h2>Sportai</h2>
+    <div class="card">
+      <div class="legend" id="legend"></div>
+      <button class="btn" id="editColors" style="width:100%;margin-top:12px">Keisti spalvas, pridėti ar ištrinti</button>
+    </div>
   </div>
 </div>
 
@@ -290,17 +296,28 @@
     monthKeys.forEach(k => state.days[k].c.forEach(id => counts[id] = (counts[id] || 0) + 1));
     const leg = $('legend');
     if (!state.cats.length) {
-      leg.innerHTML = '<div class="muted">Nėra spalvų. Pridėk jas per ⚙︎.</div>';
+      leg.innerHTML = '<div class="muted">Nėra sportų. Paspausk mygtuką žemiau ir pridėk.</div>';
       return;
     }
-    const hint = state.cats.some(c => !c.name.trim())
-      ? '<div class="muted" style="margin-bottom:4px">Paspausk ⚙︎ ir įrašyk sporto pavadinimus.</div>' : '';
-    leg.innerHTML = hint + state.cats.map(c => `
-      <div class="legrow">
-        <div class="dot" style="background:${c.color}"></div>
-        <div class="name">${esc(c.name || 'Be pavadinimo')}</div>
-        <div class="cnt">${counts[c.id] || 0}</div>
-      </div>`).join('');
+    leg.innerHTML = '';
+    state.cats.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'legrow';
+      row.innerHTML = `<div class="dot" style="background:${c.color}"></div>
+        <input class="name" type="text" maxlength="30" placeholder="Įrašyk pavadinimą" value="${esc(c.name)}">
+        <div class="cnt">${counts[c.id] || 0}</div>`;
+      const inp = row.querySelector('input');
+      inp.addEventListener('input', () => { c.name = inp.value; save(); refreshNames(); });
+      inp.addEventListener('focus', () => hide('setPanel'));
+      inp.addEventListener('blur', () => { c.name = inp.value.trim(); save(); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+      leg.appendChild(row);
+    });
+  }
+
+  // update names shown elsewhere without rebuilding the inputs being typed in
+  function refreshNames() {
+    if (editingKey) renderDayOpts();
   }
 
   // ---------- Panels ----------
@@ -329,7 +346,7 @@
   function renderDayOpts() {
     const box = $('dayOpts');
     if (!state.cats.length) {
-      box.innerHTML = '<p class="muted">Pirma pridėk spalvų per ⚙︎.</p>';
+      box.innerHTML = '<p class="muted">Pirma pridėk sportų (mygtukas „Spalvos“ viršuje).</p>';
       return;
     }
     box.innerHTML = '';
@@ -404,6 +421,7 @@
     wrap.querySelectorAll('.presets button').forEach(b => b.classList.toggle('sel', b.dataset.c.toLowerCase() === color.toLowerCase()));
   }
   $('openSettings').addEventListener('click', () => $('setPanel').classList.contains('hidden') ? openSettings() : hide('setPanel'));
+  $('editColors').addEventListener('click', openSettings);
   $('setCancel').addEventListener('click', () => hide('setPanel'));
   $('addCat').addEventListener('click', () => {
     const usedColors = draft.map(c => c.color.toLowerCase());
