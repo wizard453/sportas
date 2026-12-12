@@ -159,14 +159,6 @@
       <button class="btn" id="setCancel">Atšaukti</button>
       <button class="btn primary" id="setSave">Išsaugoti</button>
     </div>
-    <div class="divider"></div>
-    <h3 style="font-size:16px">Atsarginė kopija</h3>
-    <p class="small">Duomenys saugomi tik šiame telefone. Retkarčiais pasidaryk kopiją. Importas pakeičia dabartinius duomenis.</p>
-    <div class="row">
-      <button class="btn" id="exportBtn">Eksportuoti</button>
-      <button class="btn" id="importBtn">Importuoti</button>
-    </div>
-    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
   </div>
 
   <div class="monthbar">
@@ -225,6 +217,21 @@
       <div class="ctitle">Savaitės dienos <span id="pl3"></span></div>
       <div class="clegend" id="lg3"></div>
       <div class="cbox" id="ch3"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Duomenys</h2>
+    <div class="card">
+      <p class="small" style="margin:0 0 4px">Eksportas į Excel: viena eilutė kiekvienai sporto dienai (data, savaitės diena, sportai, pastaba).</p>
+      <button class="btn primary" id="csvBtn" style="width:100%;margin-top:8px">Eksportuoti į Excel (CSV)</button>
+      <div class="divider"></div>
+      <p class="small" style="margin:0 0 4px">Atsarginė kopija išsaugo viską (ir spalvas). Ją galima atkurti šiame ar kitame telefone. Atkūrimas pakeičia dabartinius duomenis.</p>
+      <div class="row">
+        <button class="btn" id="exportBtn">Atsarginė kopija</button>
+        <button class="btn" id="importBtn">Atkurti iš kopijos</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
     </div>
   </div>
 </div>
@@ -624,19 +631,36 @@
   });
 
   // ---------- Backup ----------
-  $('exportBtn').addEventListener('click', async () => {
-    const json = JSON.stringify(state, null, 2);
-    const name = `sportas-${todayKey()}.json`;
-    const file = new File([json], name, { type: 'application/json' });
+  async function shareOrDownload(content, name, type) {
+    const file = new File([content], name, { type });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Sportas kopija' });
+        await navigator.share({ files: [file], title: name });
         return;
       }
     } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(file); a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  $('exportBtn').addEventListener('click', () =>
+    shareOrDownload(JSON.stringify(state, null, 2), `sportas-kopija-${todayKey()}.json`, 'application/json'));
+
+  $('csvBtn').addEventListener('click', () => {
+    const keys = Object.keys(state.days).sort();
+    if (!keys.length) { toast('Dar nėra duomenų'); return; }
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [['Data', 'Savaitės diena', 'Sportai', 'Sportų skaičius', 'Pastaba'].map(q).join(';')];
+    keys.forEach(k => {
+      const [y, m, d] = k.split('-').map(Number);
+      const cats = dayCats(k);
+      lines.push([k, WEEKDAYS[new Date(y, m - 1, d).getDay()], cats.map(nm).join(', '), cats.length, state.days[k].n || '']
+        .map((v, i) => i === 3 ? v : q(v)).join(';'));
+    });
+    // BOM so Excel shows Lithuanian letters, semicolons for the Lithuanian Excel locale
+    shareOrDownload('﻿' + lines.join('\r\n'), `sportas-${todayKey()}.csv`, 'text/csv');
   });
   $('importBtn').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', async e => {
@@ -644,7 +668,7 @@
     try {
       const d = JSON.parse(await f.text());
       if (!Array.isArray(d.cats) || typeof d.days !== 'object') throw 0;
-      state = d; save(); render(); hide('setPanel'); toast('Importuota');
+      state = d; save(); render(); toast('Atkurta');
     } catch (err) { toast('Netinkamas failas'); }
     e.target.value = '';
   });

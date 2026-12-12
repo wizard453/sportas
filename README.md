@@ -23,7 +23,7 @@ Telefono programėlė sporto dienoms žymėti. Veikia per GitHub Pages, be serve
 
 ## Duomenys
 
-Duomenys saugomi tik telefone (naršyklės atmintyje). „Spalvos“ → *Eksportuoti* sukuria atsarginę kopiją (.json), *Importuoti* ją atkuria.
+Duomenys saugomi tik telefone (naršyklės atmintyje). Skiltyje „Duomenys“ gali eksportuoti duomenis į Excel (CSV), pasidaryti atsarginę kopiją (.json) ir ją atkurti.
 
 ## Atnaujinimas
 
