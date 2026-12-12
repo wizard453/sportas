@@ -1,5 +1,5 @@
 // Pakeisk versiją, kai įkeli naujus failus, kad telefonas pasiimtų atnaujinimą
-const CACHE = 'sportas-v5';
+const CACHE = 'sportas-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
