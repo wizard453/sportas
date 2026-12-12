@@ -188,12 +188,13 @@
 
   const defaults = () => ({
     cats: [
-      { id: uid(), name: 'Sporto salė', color: '#4ade80' },
-      { id: uid(), name: 'Bėgimas', color: '#60a5fa' },
-      { id: uid(), name: 'Plaukimas', color: '#22d3ee' },
-      { id: uid(), name: 'Tempimas', color: '#facc15' }
+      { id: uid(), name: '', color: '#4ade80' },
+      { id: uid(), name: '', color: '#60a5fa' },
+      { id: uid(), name: '', color: '#22d3ee' },
+      { id: uid(), name: '', color: '#facc15' }
     ],
-    days: {} // 'YYYY-MM-DD' -> { c: [catId...], n: 'note' }
+    days: {}, // 'YYYY-MM-DD' -> { c: [catId...], n: 'note' }
+    namesCleared: true
   });
 
   function uid() { return Math.random().toString(36).slice(2, 9); }
@@ -203,7 +204,14 @@
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && Array.isArray(d.cats) && d.days) return d;
+        if (d && Array.isArray(d.cats) && d.days) {
+          if (!d.namesCleared) {
+            const OLD = ['Sporto salė', 'Bėgimas', 'Plaukimas', 'Tempimas'];
+            d.cats.forEach(c => { if (OLD.includes(c.name)) c.name = ''; });
+            d.namesCleared = true;
+          }
+          return d;
+        }
       }
     } catch (e) {}
     return defaults();
@@ -285,7 +293,9 @@
       leg.innerHTML = '<div class="muted">Nėra spalvų. Pridėk jas per ⚙︎.</div>';
       return;
     }
-    leg.innerHTML = state.cats.map(c => `
+    const hint = state.cats.some(c => !c.name.trim())
+      ? '<div class="muted" style="margin-bottom:4px">Paspausk ⚙︎ ir įrašyk sporto pavadinimus.</div>' : '';
+    leg.innerHTML = hint + state.cats.map(c => `
       <div class="legrow">
         <div class="dot" style="background:${c.color}"></div>
         <div class="name">${esc(c.name || 'Be pavadinimo')}</div>
@@ -405,6 +415,7 @@
   });
   $('setSave').addEventListener('click', () => {
     state.cats = draft.map(c => ({ ...c, name: c.name.trim() }));
+    state.namesCleared = true;
     const ids = new Set(state.cats.map(c => c.id));
     Object.keys(state.days).forEach(k => {
       const e = state.days[k];
