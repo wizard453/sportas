@@ -72,6 +72,33 @@
   .legrow .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
   .muted { color: var(--muted); font-size: 14px; }
 
+  /* Charts */
+  .chart { margin-bottom: 10px; }
+  .ctitle { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ctitle span { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .clegend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .clegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .cbox { position: relative; }
+  .cbox svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .cbox .hit { fill: transparent; cursor: pointer; }
+  .tip { margin-top: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; font-size: 13px; line-height: 1.5; }
+  .tip .lines { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .hint2 { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+  .tip .tot { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin: 2px 0 10px; }
+  .seg button { flex: 1; background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 8px; border-radius: 9px; cursor: pointer; }
+  .seg button.on { background: var(--panel2); color: var(--text); }
+  .hrow { margin-bottom: 10px; }
+  .hrow:last-child { margin-bottom: 0; }
+  .hrow .top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+  .hrow .top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hrow .track { height: 10px; background: var(--panel2); border-radius: 5px; overflow: hidden; }
+  .hrow .bar { height: 100%; border-radius: 5px; }
+  .axis { fill: var(--muted); font-size: 10px; }
+  .gridl { stroke: var(--line); stroke-width: 1; }
   /* Inline panels */
   .panel { margin-top: 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px; scroll-margin: 16px; }
   .panel h3 { margin: 0 0 4px; font-size: 18px; }
@@ -181,6 +208,25 @@
       <button class="btn" id="editColors" style="width:100%;margin-top:12px">Keisti spalvas, pridėti ar ištrinti</button>
     </div>
   </div>
+
+  <div class="section">
+    <h2>Grafikai</h2>
+    <div class="card chart">
+      <div class="ctitle">Treniruotės per mėnesį <span>12 mėn. iki rodomo</span></div>
+      <div class="clegend" id="lg1"></div>
+      <div class="cbox" id="ch1"></div>
+    </div>
+    <div class="seg" id="period"><button data-p="m" class="on">Rodomas mėnuo</button><button data-p="y">Visi metai</button></div>
+    <div class="card chart">
+      <div class="ctitle">Sportų pasiskirstymas <span id="pl2"></span></div>
+      <div id="ch2"></div>
+    </div>
+    <div class="card chart">
+      <div class="ctitle">Savaitės dienos <span id="pl3"></span></div>
+      <div class="clegend" id="lg3"></div>
+      <div class="cbox" id="ch3"></div>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -197,7 +243,7 @@
     cats: [
       { id: uid(), name: '', color: '#4ade80' },
       { id: uid(), name: '', color: '#60a5fa' },
-      { id: uid(), name: '', color: '#22d3ee' },
+      { id: uid(), name: '', color: '#f472b6' },
       { id: uid(), name: '', color: '#facc15' }
     ],
     days: {}, // 'YYYY-MM-DD' -> { c: [catId...], n: 'note' }
@@ -298,6 +344,7 @@
     const leg = $('legend');
     if (!state.cats.length) {
       leg.innerHTML = '<div class="muted">Nėra sportų. Paspausk mygtuką žemiau ir pridėk.</div>';
+      renderCharts();
       return;
     }
     leg.innerHTML = '';
@@ -314,12 +361,144 @@
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
       leg.appendChild(row);
     });
+    renderCharts();
   }
 
   // update names shown elsewhere without rebuilding the inputs being typed in
   function refreshNames() {
     if (editingKey) renderDayOpts();
+    renderCharts();
   }
+
+
+  // ---------- Charts ----------
+  const MSHORT = ['Sau','Vas','Kov','Bal','Geg','Bir','Lie','Rgp','Rgs','Spa','Lap','Grd'];
+  const WSHORT = ['Pr','An','Tr','Kt','Pn','Št','Sk'];
+  let period = 'm';
+  const tipSel = { ch1: null, ch3: null };
+  const NS = 'http://www.w3.org/2000/svg';
+  const nm = c => c.name.trim() || 'Be pavadinimo';
+
+  function legendHTML() {
+    return state.cats.map(c => `<span><i style="background:${c.color}"></i>${esc(nm(c))}</span>`).join('');
+  }
+
+  // rows: [{label, full, counts:{catId:n}}]
+  function stackedBars(boxId, rows) {
+    const box = $(boxId);
+    const W = 340, H = 170, L = 22, R = 4, T = 8, B = 20;
+    const pw = W - L - R, ph = H - T - B;
+    const totals = rows.map(r => state.cats.reduce((a, c) => a + (r.counts[c.id] || 0), 0));
+    const maxT = Math.max(...totals, 0);
+    if (!maxT) { box.innerHTML = '<div class="muted">Dar nėra duomenų šiam laikotarpiui.</div>'; return; }
+    const top = maxT <= 4 ? maxT : Math.ceil(maxT / 2) * 2;
+    const ticks = top <= 1 ? [0, top] : [0, top / 2, top];
+    const band = pw / rows.length, bw = Math.min(22, band * 0.62);
+    const sy = v => T + ph - v / top * ph;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="${NS}">`;
+    ticks.forEach(t => {
+      svg += `<line class="gridl" x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}"/>`;
+      if (Number.isInteger(t)) svg += `<text class="axis" x="${L - 6}" y="${sy(t) + 3}" text-anchor="end">${t}</text>`;
+    });
+    const sel = tipSel[boxId];
+    rows.forEach((r, i) => {
+      const x = L + band * i + (band - bw) / 2;
+      const dim = sel !== null && sel !== i ? ' opacity="0.45"' : '';
+      let y0 = sy(0);
+      const segs = state.cats.filter(c => r.counts[c.id]);
+      segs.forEach((c, k) => {
+        const h = r.counts[c.id] / top * ph;
+        const isTop = k === segs.length - 1;
+        const hh = Math.max(isTop ? h : h - 2, 1);
+        const y = y0 - h;
+        if (isTop) {
+          const rr = Math.min(4, hh / 2, bw / 2);
+          svg += `<path d="M${x},${y + hh} L${x},${y + rr} Q${x},${y} ${x + rr},${y} L${x + bw - rr},${y} Q${x + bw},${y} ${x + bw},${y + rr} L${x + bw},${y + hh} Z" fill="${c.color}"${dim}/>`;
+        } else {
+          svg += `<rect x="${x}" y="${y + 2}" width="${bw}" height="${hh}" fill="${c.color}"${dim}/>`;
+        }
+        y0 -= h;
+      });
+      svg += `<text class="axis" x="${L + band * i + band / 2}" y="${H - 6}" text-anchor="middle">${r.label}</text>`;
+      svg += `<rect class="hit" data-i="${i}" x="${L + band * i}" y="${T}" width="${band}" height="${ph + B}"/>`;
+    });
+    svg += '</svg>';
+    let tip = '';
+    if (sel !== null && rows[sel]) {
+      const r = rows[sel];
+      const lines = state.cats.filter(c => r.counts[c.id]).map(c => `<div><i style="background:${c.color}"></i>${esc(nm(c))}: ${r.counts[c.id]}</div>`).join('');
+      tip = `<div class="tip"><b>${r.full}</b><div class="lines">${lines || '<div>Nėra treniruočių</div>'}</div><div class="tot">Viso: ${totals[sel]}</div></div>`;
+    } else tip = '<div class="hint2">Paspausk stulpelį, kad pamatytum skaičius.</div>';
+    box.innerHTML = svg + tip;
+    box.querySelectorAll('.hit').forEach(h => h.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const i = +h.dataset.i;
+      tipSel[boxId] = tipSel[boxId] === i ? null : i;
+      stackedBars(boxId, rows);
+    }));
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.cbox') && (tipSel.ch1 !== null || tipSel.ch3 !== null)) {
+      tipSel.ch1 = tipSel.ch3 = null; renderCharts();
+    }
+  });
+
+  function inPeriod(k) {
+    return period === 'm' ? k.startsWith(`${viewY}-${pad(viewM + 1)}-`) : k.startsWith(viewY + '-');
+  }
+
+  function renderCharts() {
+    const known = new Set(state.cats.map(c => c.id));
+    $('lg1').innerHTML = $('lg3').innerHTML = legendHTML();
+
+    // 1) last 12 months up to viewed month
+    const rows1 = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(viewY, viewM - i, 1);
+      const pre = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-`;
+      const counts = {};
+      Object.keys(state.days).forEach(k => {
+        if (k.startsWith(pre)) state.days[k].c.forEach(id => { if (known.has(id)) counts[id] = (counts[id] || 0) + 1; });
+      });
+      rows1.push({ label: MSHORT[d.getMonth()], full: `${MONTHS[d.getMonth()].charAt(0).toUpperCase() + MONTHS[d.getMonth()].slice(1)} ${d.getFullYear()}`, counts });
+    }
+    stackedBars('ch1', rows1);
+
+    const plabel = period === 'm' ? `${MONTHS[viewM]} ${viewY}` : `${viewY} m.`;
+    $('pl2').textContent = $('pl3').textContent = plabel;
+
+    // 2) distribution
+    const tot = {}; let sum = 0;
+    Object.keys(state.days).filter(inPeriod).forEach(k => state.days[k].c.forEach(id => {
+      if (known.has(id)) { tot[id] = (tot[id] || 0) + 1; sum++; }
+    }));
+    const box2 = $('ch2');
+    if (!sum) box2.innerHTML = '<div class="muted">Dar nėra duomenų šiam laikotarpiui.</div>';
+    else {
+      const max = Math.max(...Object.values(tot));
+      box2.innerHTML = [...state.cats].sort((a, b) => (tot[b.id] || 0) - (tot[a.id] || 0)).map(c => {
+        const n = tot[c.id] || 0;
+        return `<div class="hrow"><div class="top"><span>${esc(nm(c))}</span><span>${n} · ${Math.round(n / sum * 100)}%</span></div>
+          <div class="track"><div class="bar" style="width:${n / max * 100}%;background:${c.color}"></div></div></div>`;
+      }).join('');
+    }
+
+    // 3) weekdays
+    const rows3 = WSHORT.map((w, i) => ({ label: w, full: WEEKDAYS[(i + 1) % 7].charAt(0).toUpperCase() + WEEKDAYS[(i + 1) % 7].slice(1), counts: {} }));
+    Object.keys(state.days).filter(inPeriod).forEach(k => {
+      const [y, m, d] = k.split('-').map(Number);
+      const wd = (new Date(y, m - 1, d).getDay() + 6) % 7;
+      state.days[k].c.forEach(id => { if (known.has(id)) rows3[wd].counts[id] = (rows3[wd].counts[id] || 0) + 1; });
+    });
+    stackedBars('ch3', rows3);
+  }
+
+  $('period').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    period = b.dataset.p;
+    $('period').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    tipSel.ch3 = null;
+    renderCharts();
+  }));
 
   // ---------- Panels ----------
   function show(id) {
