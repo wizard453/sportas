@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sportas">
+<title>Sportas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #111418;
+    --panel: #1b2027;
+    --panel2: #242a33;
+    --line: #2e3540;
+    --text: #eef1f5;
+    --muted: #8b95a3;
+    --accent: #4ade80;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); min-height: 100vh; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px 14px 100px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 14px; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: .2px; }
+  .iconbtn { background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    width: 42px; height: 42px; border-radius: 12px; font-size: 20px; display: grid; place-items: center; cursor: pointer; }
+  .iconbtn:active { transform: scale(.95); }
+
+  .monthbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .monthbar .title { font-size: 18px; font-weight: 600; text-transform: capitalize; }
+  .monthbar .title small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; text-align: center; }
+
+  .cal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+  .dow, .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .dow div { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0 6px; }
+  .day { position: relative; aspect-ratio: 1; border-radius: 10px; background: var(--panel2);
+    border: none; color: var(--text); font-size: 15px; font-weight: 500; overflow: hidden; cursor: pointer; padding: 0; }
+  .day:active { transform: scale(.94); }
+  .day.empty { background: transparent; pointer-events: none; }
+  .day .num { position: relative; z-index: 2; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  .day .fill { position: absolute; inset: 0; display: flex; z-index: 1; }
+  .day .fill span { flex: 1; }
+  .day.today { outline: 2px solid var(--text); outline-offset: -2px; }
+  .day.future { opacity: .55; }
+
+  .section { margin-top: 18px; }
+  .section h2 { font-size: 14px; color: var(--muted); font-weight: 600; text-transform: uppercase;
+    letter-spacing: .6px; margin: 0 4px 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 8px; text-align: center; }
+  .stat b { display: block; font-size: 24px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+
+  .legend { display: flex; flex-direction: column; gap: 8px; }
+  .legrow { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 18px; height: 18px; border-radius: 6px; flex: none; }
+  .legrow .name { flex: 1; }
+  .legrow .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  /* Inline panels */
+  .panel { margin-top: 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px; scroll-margin: 16px; }
+  .panel h3 { margin: 0 0 4px; font-size: 18px; }
+  .panel p.sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .day.sel { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-bottom: 8px;
+    background: var(--panel2); border: 2px solid transparent; border-radius: 12px; color: var(--text);
+    font-size: 16px; text-align: left; cursor: pointer; }
+  .opt.on { border-color: var(--text); }
+  .opt .check { margin-left: auto; font-size: 18px; opacity: 0; }
+  .opt.on .check { opacity: 1; }
+
+  .note { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 12px; padding: 10px 12px; font-size: 16px; font-family: inherit; resize: none; margin-top: 4px; }
+
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2);
+    color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #0b1a10; border-color: var(--accent); }
+  .btn.danger { color: #f87171; }
+  .btn:active { transform: scale(.97); }
+
+  /* Category editor */
+  .catrow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .catrow input[type=text] { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--text); border-radius: 10px; padding: 10px; font-size: 16px; }
+  .swatch { position: relative; width: 44px; height: 44px; border-radius: 10px; flex: none; overflow: hidden; border: 1px solid var(--line); }
+  .swatch input { position: absolute; inset: -8px; width: 60px; height: 60px; border: none; padding: 0; opacity: 0; cursor: pointer; }
+  .del.sure { width: auto; padding: 0 10px; background: #7f1d1d; color: #fff; font-size: 14px; font-weight: 600; }
+  .del { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); color: #f87171; font-size: 18px; cursor: pointer; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+  .presets button { width: 26px; height: 26px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+  .presets button.sel { border-color: var(--text); }
+  .divider { height: 1px; background: var(--line); margin: 14px 0; }
+  .small { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .hidden { display: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    opacity: 0; transition: all .2s; z-index: 20; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sportas</h1>
+    <button class="iconbtn" id="openSettings" aria-label="Nustatymai">⚙︎</button>
+  </header>
+
+  <div class="panel hidden" id="setPanel">
+    <h3>Spalvos ir pavadinimai</h3>
+    <p class="sub">Paspausk spalvos kvadratėlį arba paletę, kad ją pakeistum. Pavadinimą rašyk šalia.</p>
+    <div id="catList"></div>
+    <button class="btn" id="addCat" style="width:100%">+ Pridėti spalvą</button>
+    <div class="row">
+      <button class="btn" id="setCancel">Atšaukti</button>
+      <button class="btn primary" id="setSave">Išsaugoti</button>
+    </div>
+    <div class="divider"></div>
+    <h3 style="font-size:16px">Atsarginė kopija</h3>
+    <p class="small">Duomenys saugomi tik šiame telefone. Retkarčiais pasidaryk kopiją. Importas pakeičia dabartinius duomenis.</p>
+    <div class="row">
+      <button class="btn" id="exportBtn">Eksportuoti</button>
+      <button class="btn" id="importBtn">Importuoti</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+  </div>
+
+  <div class="monthbar">
+    <button class="iconbtn" id="prev" aria-label="Ankstesnis mėnuo">‹</button>
+    <div class="title" id="monthTitle"></div>
+    <button class="iconbtn" id="next" aria-label="Kitas mėnuo">›</button>
+  </div>
+
+  <div class="cal">
+    <div class="dow"><div>Pr</div><div>An</div><div>Tr</div><div>Kt</div><div>Pn</div><div>Št</div><div>Sk</div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="panel hidden" id="dayPanel">
+    <h3 id="dayTitle"></h3>
+    <p class="sub">Pažymėk, ką sportavai (galima kelis)</p>
+    <div id="dayOpts"></div>
+    <textarea class="note" id="dayNote" rows="2" placeholder="Pastaba (nebūtina)"></textarea>
+    <div class="row">
+      <button class="btn danger" id="dayClear">Išvalyti</button>
+      <button class="btn" id="dayCancel">Uždaryti</button>
+      <button class="btn primary" id="daySave">Išsaugoti</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Šis mėnuo</h2>
+    <div class="stats">
+      <div class="stat"><b id="sDays">0</b><span>sporto dienų</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>dienų iš eilės</span></div>
+      <div class="stat"><b id="sYear">0</b><span>šiais metais</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Spalvos</h2>
+    <div class="card"><div class="legend" id="legend"></div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'sportas.v1';
+  const PRESETS = ['#4ade80','#22d3ee','#60a5fa','#a78bfa','#f472b6','#f87171','#fb923c','#facc15','#a3e635','#94a3b8'];
+  const MONTHS = ['sausis','vasaris','kovas','balandis','gegužė','birželis','liepa','rugpjūtis','rugsėjis','spalis','lapkritis','gruodis'];
+  const MONTHS_GEN = ['sausio','vasario','kovo','balandžio','gegužės','birželio','liepos','rugpjūčio','rugsėjo','spalio','lapkričio','gruodžio'];
+  const WEEKDAYS = ['sekmadienis','pirmadienis','antradienis','trečiadienis','ketvirtadienis','penktadienis','šeštadienis'];
+
+  const defaults = () => ({
+    cats: [
+      { id: uid(), name: 'Sporto salė', color: '#4ade80' },
+      { id: uid(), name: 'Bėgimas', color: '#60a5fa' },
+      { id: uid(), name: 'Plaukimas', color: '#22d3ee' },
+      { id: uid(), name: 'Tempimas', color: '#facc15' }
+    ],
+    days: {} // 'YYYY-MM-DD' -> { c: [catId...], n: 'note' }
+  });
+
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && Array.isArray(d.cats) && d.days) return d;
+      }
+    } catch (e) {}
+    return defaults();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Nepavyko išsaugoti'); }
+  }
+
+  let state = load();
+  const now = new Date();
+  let viewY = now.getFullYear(), viewM = now.getMonth();
+  let editingKey = null, editingSel = [];
+
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const todayKey = () => { const t = new Date(); return keyOf(t.getFullYear(), t.getMonth(), t.getDate()); };
+  const catById = id => state.cats.find(c => c.id === id);
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+  function dayCats(k) {
+    const e = state.days[k];
+    if (!e) return [];
+    return e.c.map(catById).filter(Boolean);
+  }
+
+  // ---------- Render ----------
+  function render() {
+    $('monthTitle').innerHTML = `${MONTHS[viewM]}<small>${viewY}</small>`;
+    const grid = $('grid');
+    grid.innerHTML = '';
+    const first = new Date(viewY, viewM, 1);
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const daysIn = new Date(viewY, viewM + 1, 0).getDate();
+    const tk = todayKey();
+
+    for (let i = 0; i < offset; i++) {
+      const e = document.createElement('div');
+      e.className = 'day empty';
+      grid.appendChild(e);
+    }
+    for (let d = 1; d <= daysIn; d++) {
+      const k = keyOf(viewY, viewM, d);
+      const b = document.createElement('button');
+      b.className = 'day';
+      if (k === tk) b.classList.add('today');
+      if (k > tk) b.classList.add('future');
+      if (k === editingKey) b.classList.add('sel');
+      const cats = dayCats(k);
+      let fill = '';
+      if (cats.length) fill = '<div class="fill">' + cats.map(c => `<span style="background:${c.color}"></span>`).join('') + '</div>';
+      b.innerHTML = fill + `<span class="num">${d}</span>`;
+      b.addEventListener('click', () => openDay(k, d));
+      grid.appendChild(b);
+    }
+    renderStats();
+  }
+
+  function renderStats() {
+    const prefix = `${viewY}-${pad(viewM + 1)}-`;
+    const monthKeys = Object.keys(state.days).filter(k => k.startsWith(prefix) && dayCats(k).length);
+    $('sDays').textContent = monthKeys.length;
+    $('sYear').textContent = Object.keys(state.days).filter(k => k.startsWith(viewY + '-') && dayCats(k).length).length;
+
+    // current streak, counting back from today (or yesterday if today is empty)
+    let streak = 0;
+    const t = new Date(); t.setHours(12);
+    if (!dayCats(keyOf(t.getFullYear(), t.getMonth(), t.getDate())).length) t.setDate(t.getDate() - 1);
+    while (dayCats(keyOf(t.getFullYear(), t.getMonth(), t.getDate())).length) {
+      streak++; t.setDate(t.getDate() - 1);
+    }
+    $('sStreak').textContent = streak;
+
+    const counts = {};
+    monthKeys.forEach(k => state.days[k].c.forEach(id => counts[id] = (counts[id] || 0) + 1));
+    const leg = $('legend');
+    if (!state.cats.length) {
+      leg.innerHTML = '<div class="muted">Nėra spalvų. Pridėk jas per ⚙︎.</div>';
+      return;
+    }
+    leg.innerHTML = state.cats.map(c => `
+      <div class="legrow">
+        <div class="dot" style="background:${c.color}"></div>
+        <div class="name">${esc(c.name || 'Be pavadinimo')}</div>
+        <div class="cnt">${counts[c.id] || 0}</div>
+      </div>`).join('');
+  }
+
+  // ---------- Panels ----------
+  function show(id) {
+    const el = $(id);
+    el.classList.remove('hidden');
+    requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+  function hide(id) { $(id).classList.add('hidden'); }
+  function closeDay() { editingKey = null; hide('dayPanel'); render(); }
+
+  function openDay(k, d) {
+    hide('setPanel');
+    editingKey = k;
+    const e = state.days[k];
+    editingSel = e ? e.c.filter(id => catById(id)) : [];
+    const dt = new Date(viewY, viewM, d);
+    const t = `${MONTHS_GEN[viewM]} ${d} d., ${WEEKDAYS[dt.getDay()]}`;
+    $('dayTitle').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    $('dayNote').value = e && e.n ? e.n : '';
+    renderDayOpts();
+    render();
+    show('dayPanel');
+  }
+
+  function renderDayOpts() {
+    const box = $('dayOpts');
+    if (!state.cats.length) {
+      box.innerHTML = '<p class="muted">Pirma pridėk spalvų per ⚙︎.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    state.cats.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'opt' + (editingSel.includes(c.id) ? ' on' : '');
+      b.innerHTML = `<span class="dot" style="background:${c.color}"></span><span>${esc(c.name || 'Be pavadinimo')}</span><span class="check">✓</span>`;
+      b.addEventListener('click', () => {
+        const i = editingSel.indexOf(c.id);
+        if (i >= 0) editingSel.splice(i, 1); else editingSel.push(c.id);
+        b.classList.toggle('on');
+      });
+      box.appendChild(b);
+    });
+  }
+
+  $('daySave').addEventListener('click', () => {
+    const note = $('dayNote').value.trim();
+    if (editingSel.length || note) state.days[editingKey] = { c: [...editingSel], n: note };
+    else delete state.days[editingKey];
+    save(); closeDay(); toast('Išsaugota');
+  });
+  $('dayClear').addEventListener('click', () => {
+    delete state.days[editingKey];
+    save(); closeDay();
+  });
+  $('dayCancel').addEventListener('click', closeDay);
+
+  // ---------- Category editor ----------
+  let draft = [];
+  function openSettings() {
+    draft = state.cats.map(c => ({ ...c }));
+    renderCatList();
+    if (editingKey) { editingKey = null; hide('dayPanel'); render(); }
+    show('setPanel');
+  }
+  function renderCatList() {
+    const list = $('catList');
+    list.innerHTML = '';
+    draft.forEach((c, i) => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `
+        <div class="catrow">
+          <label class="swatch" style="background:${c.color}">
+            <input type="color" value="${c.color}">
+          </label>
+          <input type="text" value="${esc(c.name)}" placeholder="Pavadinimas" maxlength="30">
+          <button class="del" aria-label="Ištrinti">✕</button>
+        </div>
+        <div class="presets">${PRESETS.map(p => `<button data-c="${p}" class="${p.toLowerCase() === c.color.toLowerCase() ? 'sel' : ''}" style="background:${p}"></button>`).join('')}</div>`;
+      const sw = wrap.querySelector('.swatch');
+      const colorIn = wrap.querySelector('input[type=color]');
+      colorIn.addEventListener('input', e => { c.color = e.target.value; sw.style.background = c.color; markPreset(wrap, c.color); });
+      wrap.querySelector('input[type=text]').addEventListener('input', e => { c.name = e.target.value; });
+      const delBtn = wrap.querySelector('.del');
+      delBtn.addEventListener('click', () => {
+        const used = Object.values(state.days).some(d => d.c.includes(c.id));
+        if (used && !delBtn.classList.contains('sure')) {
+          delBtn.classList.add('sure'); delBtn.textContent = 'Trinti?';
+          setTimeout(() => { delBtn.classList.remove('sure'); delBtn.textContent = '✕'; }, 3000);
+          return;
+        }
+        draft.splice(i, 1); renderCatList();
+      });
+      wrap.querySelectorAll('.presets button').forEach(pb => pb.addEventListener('click', () => {
+        c.color = pb.dataset.c; sw.style.background = c.color; colorIn.value = c.color; markPreset(wrap, c.color);
+      }));
+      list.appendChild(wrap);
+    });
+  }
+  function markPreset(wrap, color) {
+    wrap.querySelectorAll('.presets button').forEach(b => b.classList.toggle('sel', b.dataset.c.toLowerCase() === color.toLowerCase()));
+  }
+  $('openSettings').addEventListener('click', () => $('setPanel').classList.contains('hidden') ? openSettings() : hide('setPanel'));
+  $('setCancel').addEventListener('click', () => hide('setPanel'));
+  $('addCat').addEventListener('click', () => {
+    const usedColors = draft.map(c => c.color.toLowerCase());
+    const color = PRESETS.find(p => !usedColors.includes(p)) || PRESETS[draft.length % PRESETS.length];
+    draft.push({ id: uid(), name: '', color });
+    renderCatList();
+    const inputs = $('catList').querySelectorAll('input[type=text]');
+    inputs[inputs.length - 1].focus();
+  });
+  $('setSave').addEventListener('click', () => {
+    state.cats = draft.map(c => ({ ...c, name: c.name.trim() }));
+    const ids = new Set(state.cats.map(c => c.id));
+    Object.keys(state.days).forEach(k => {
+      const e = state.days[k];
+      e.c = e.c.filter(id => ids.has(id));
+      if (!e.c.length && !e.n) delete state.days[k];
+    });
+    save(); render(); hide('setPanel'); toast('Išsaugota');
+  });
+
+  // ---------- Backup ----------
+  $('exportBtn').addEventListener('click', async () => {
+    const json = JSON.stringify(state, null, 2);
+    const name = `sportas-${todayKey()}.json`;
+    const file = new File([json], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Sportas kopija' });
+        return;
+      }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (!Array.isArray(d.cats) || typeof d.days !== 'object') throw 0;
+      state = d; save(); render(); hide('setPanel'); toast('Importuota');
+    } catch (err) { toast('Netinkamas failas'); }
+    e.target.value = '';
+  });
+
+  // ---------- Nav ----------
+  function shift(delta) {
+    viewM += delta;
+    if (viewM < 0) { viewM = 11; viewY--; }
+    if (viewM > 11) { viewM = 0; viewY++; }
+    render();
+  }
+  $('prev').addEventListener('click', () => shift(-1));
+  $('next').addEventListener('click', () => shift(1));
+  $('monthTitle').addEventListener('click', () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); render(); });
+
+  // swipe between months
+  let sx = null, sy = null;
+  const cal = document.querySelector('.cal');
+  cal.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  cal.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1);
+    sx = null;
+  });
+
+  let tt;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
