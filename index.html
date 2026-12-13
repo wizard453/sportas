@@ -26,7 +26,13 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); min-height: 100vh; }
+  html, body { height: 100%; overflow: hidden; scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  /* the page scrolls inside this container so the scrollbar can be hidden on every phone */
+  #scroller { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain; scrollbar-width: none; -ms-overflow-style: none;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  #scroller::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
   .wrap { max-width: 520px; margin: 0 auto; padding: 14px 14px 100px; }
 
   header { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 14px; }
@@ -144,6 +150,7 @@
 </style>
 </head>
 <body>
+<div id="scroller">
 <div class="wrap">
   <header>
     <h1>Sportas</h1>
@@ -236,6 +243,7 @@
   </div>
 </div>
 
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
